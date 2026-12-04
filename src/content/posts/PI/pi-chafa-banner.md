@@ -1,7 +1,7 @@
 ---
 title: pi-chafa-banner
 published: 2026-12-04
-description: 使用你最爱的 GIF 或者 图片 在启动 pi 时显示
+description: 选择你最爱的 GIF 或 图片 在启动 pi 时显示
 image: './preview.png'
 tags: ["PI"]
 category: 指南
@@ -15,7 +15,7 @@ lang: ''
 [README.en-US](https://github.com/XiaoCRQ/pi-chafa-banner/blob/main/README.md) | [README.zh-CN](https://github.com/XiaoCRQ/pi-chafa-banner/blob/main/README.zh-CN.md)
 </div>
 
-# pi-chafa-banner
+# [pi-chafa-banner](https://github.com/XiaoCRQ/pi-chafa-banner)
 
 **pi-chafa-banner** 是一个 [pi](https://github.com/earendil-works/pi) 扩展：把一张 GIF 用
 chafa 渲染成字符画，作为 pi 的启动 splash——左上图片、左下 `CODING AGENT` 信息卡、
