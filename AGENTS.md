@@ -21,11 +21,25 @@
 pnpm dev        # 本地开发，默认 http://localhost:4321
 pnpm build      # astro build + pagefind 建搜索索引，输出到 dist/
 pnpm preview    # 预览 dist/
-pnpm new-post  <文件名>   # 在 src/content/posts/ 生成带 frontmatter 的模板
+pnpm new-post  <文件名>   # 已废弃：往仓库写，会被 sync 当成「多余文件」删掉
 pnpm check      # astro check 类型检查
 ```
 
 改完必须跑一次 `pnpm build` 再交付——它同时验证 Astro 构建和 Pagefind 索引两步。
+
+## 写文章流程（重要）
+
+文章源目录是 `/home/XiaoCRQ/Work/Blog`（**不在本仓库里**）。**不要直接改 `src/content/posts/`**：下次同步时仓库里多出来的文件会被当成「已删除」清掉。
+
+```bash
+cd /home/XiaoCRQ/Work/Blog
+node sync.mjs --dry-run   # 先看会改什么
+node sync.mjs             # 同步 → pnpm build → git commit → git push
+```
+
+`sync.mjs` 的规则：顶部 `EXCLUDE = ["sync.mjs", ".example"]` 里的路径不参与同步；新文件复制、同名但内容不同的覆盖、posts 有而源目录没有的删除；commit message 列出新增/更新/删除；构建失败不提交；有删除时先把 `node_modules/.astro` 挪到 `/tmp`（绕开 Astro 内容缓存坑）。push 仍会因本机 SSH 失败，脚本会提示手动执行。
+
+示例文章（中文版 fuwari 示例）在 `/home/XiaoCRQ/Work/Blog/.example/`，不参与构建、不会上线。
 
 ## 关键文件
 
@@ -33,7 +47,7 @@ pnpm check      # astro check 类型检查
 |---|---|
 | `astro.config.mjs` | `site` 必须是 `https://xiaocrq.github.io/`；`base` 保持 `/`；`trailingSlash: "always"`（URL 一律带尾斜杠） |
 | `src/config.ts` | 站点标题（`title: "XiaoCRQ"`）、副标题、`lang: "en"`（界面文案是英文，正文内容是中文）、主题色、导航栏、侧边栏资料卡片、许可证 |
-| `src/content/posts/` | 文章，每篇一个 `.md`，URL 是 `/posts/<文件名>/`（不是根路径）。目前是从 fuwari 上游恢复并翻译成中文的示例文章：`markdown`、`markdown-extended`、`expressive-code`、`video`、`draft`（草稿不构建）、`guide/`（子目录形式：`index.md` + 封面图） |
+| `src/content/posts/` | 文章，每篇一个 `.md`，URL 是 `/posts/<文件名>/`（不是根路径）。**仓库里这个目录默认是空的**，文章由 `/home/XiaoCRQ/Work/Blog/sync.mjs` 从用户写作目录同步进来；示例文章在 `/home/XiaoCRQ/Work/Blog/.example/` |
 | `src/content/spec/about.md` | About 页正文（页面标题来自 i18n，正文里的 `# About` 是手写的） |
 | `src/assets/images/avatar.jpg` | 头像（构建时由 Astro 转 webp 优化） |
 | `src/layouts/Layout.astro` | 全局布局；文件末尾是自定义鼠标光标（mouse-follower + GSAP），只在 `hover: hover` 且非 `prefers-reduced-motion` 时启用 |
@@ -60,7 +74,8 @@ pnpm check      # astro check 类型检查
 - `.gitignore` 已排除 `dist/`、`node_modules/`、`.astro/`、`.env`。不要把这些提交上去。
 - **本地删掉文章后，构建仍会生成旧文章页面并报 `Image file not found`**：Astro 5 的内容缓存是 `node_modules/.astro/data-store.json`，删 `.astro/` 没用。清缓存：`mv node_modules/.astro /tmp/astro-cache-backup`，再重新 `pnpm build`。
 - **同一个坑在 CI 上更隐蔽**：`withastro/action@v5` 默认 `cache: true`，缓存 `node_modules/.astro`，key 是 `astro-cache-<os>-<sha>` 但 `restore-keys` 是前缀 `astro-cache-<os>-`，也就是**不管内容变没变都命中上一次的缓存**。删文章后 Actions 会拿旧 data-store 去渲染已删除的文章，报 `[ERROR] Image file not found: src/content/posts/guide/cover.jpeg` + `file is not a function` 然后 exit 1。所以 `deploy.yml` 里明确设了 `cache: false`，不要打开。
-- 文章集合为空时构建会输出 `The collection "posts" does not exist or is empty`，只是警告，exit code 仍为 0。
+- 文章集合为空时构建会输出 `The collection "posts" does not exist or is empty`，只是警告，exit code 仍为 0。现在 posts 为空是正常状态（文章在 `~/Work/Blog`）。
+- **空 posts 会让构建失败，靠 `safelist` 兜住**：`src/styles/markdown.css:23` 的 `@apply relative bg-none link font-medium ...` 引用了 `main.css` 的 `.link`，没有文章时 Tailwind 扫不到这个类，报 `The `link` class does not exist`。所以 `tailwind.config.cjs` 里加了 `safelist: ["link", "link-lg", "expand-animation"]`，别删。
 - 给用户的写作手册在 `usage.md`，改写作相关规则时两处一起更新。
 
 ## 协作偏好

@@ -17,7 +17,8 @@
 
 | 路径 | 作用 |
 |---|---|
-| `src/content/posts/` | **文章都在这里**，一篇一个 `.md` 文件 |
+| `/home/XiaoCRQ/Work/Blog/` | **文章源目录**：写 `.md`、放封面图都在这里，`sync.mjs` 负责同步到仓库 |
+| `src/content/posts/` | 从上面同步过来的文章（构建用），**不要直接编辑** |
 | `src/content/spec/about.md` | 「关于」页正文 |
 | `src/config.ts` | 站点标题、副标题、语言、主题色、导航栏、侧边栏个人信息、社交链接 |
 | `astro.config.mjs` | `site`（正式网址）、`base`、构建插件配置 |
@@ -29,19 +30,31 @@
 
 ## 三、发一篇文章（完整流程）
 
-```bash
-cd /home/XiaoCRQ/Work/Program/Project/Blog
+文章写在自己的目录里：`/home/XiaoCRQ/Work/Blog`（和博客仓库分开，仓库那边只存构建用的副本）。
 
-pnpm new-post acm-first-contest   # 生成 src/content/posts/acm-first-contest.md
-pnpm dev                          # 预览：http://localhost:4321 ，改文件自动刷新
-# 写完后 Ctrl+C 停掉 dev
-pnpm build                        # 可选，但建议跑一次确认能构建成功
-git add -A
-git commit -m "post: 第一次 ACM 比赛"
-git push                          # 推上去后 GitHub Actions 自动构建并发布，约 1 分钟
+```bash
+cd /home/XiaoCRQ/Work/Blog
+# 新建 xxx.md，frontmatter 见下一节
+node sync.mjs --dry-run   # 可选：先看会新增/更新/删除哪些文件
+node sync.mjs             # 同步 → 构建 → 提交 → 推送
 ```
 
-也可以不用脚本，直接在 `src/content/posts/` 里新建 `.md` 文件，把下面这段 frontmatter 粘到最上面。
+`sync.mjs` 做的事：
+
+1. 扫描 `~/Work/Blog` 下所有文件，`EXCLUDE = ["sync.mjs", ".example"]` 里的跳过（改脚本顶部数组即可增减排除项）
+2. 和仓库的 `src/content/posts/` 对比：新文件复制、同名但内容不同就覆盖、仓库里有而这里没有的删除
+3. `pnpm build`，失败就停下不提交
+4. `git commit`（message 里列出新增/更新/删除的文件）→ `git push`
+
+所以 **删文章 = 直接删 `~/Work/Blog` 里的文件**，再跑一次脚本。
+
+示例文章在 `~/Work/Blog/.example/`，随时可以翻语法，不参与同步、不会上线。
+
+本地预览：同步一次后 `cd /home/XiaoCRQ/Work/Program/Project/Blog && pnpm dev`。
+
+### 不要用 `pnpm new-post`
+
+它往仓库的 `src/content/posts/` 写文件，下次同步会被当成「仓库有、源目录没有」而删掉。新建文章直接在 `~/Work/Blog` 里建 `.md`。
 
 ### 文件名就是网址
 
@@ -166,7 +179,8 @@ $$
   ```bash
   mv node_modules/.astro /tmp/astro-cache-$(date +%s)
   ```
-  然后重新 `pnpm build`。换电脑/CI 上不会遇到，只有本地删文章才会。
+  然后重新 `pnpm build`。换电脑/CI 上不会遇到，只有本地删文章才会。`sync.mjs` 检测到删除时会自动做这一步。
+- **没有文章时构建报 `The \`link\` class does not exist`**：`src/styles/markdown.css:23` 用 `@apply ... link ...` 引用了 `main.css` 的 `.link`，没有文章时 Tailwind 扫不到这个类。`tailwind.config.cjs` 里已加 `safelist: ["link", "link-lg", "expand-animation"]` 兜底，别删。
 - **`The collection "posts" does not exist or is empty`**：文章全删空后构建会刷这行警告，只是警告，构建仍然成功（exit 0），不用管。
 - **中文搜索搜不全**：仅当 `lang` 改回 `zh_CN` 时出现 —— Pagefind 对 `zh-cn` 不做词干处理（日志里 `doesn't support stemming`），搜"比赛"不会命中"比赛的"。现在是 `en`，没这个问题。
 - **网址一律带尾斜杠**：`/posts/xxx/` 能开，`/posts/xxx` 会 404。这是 `trailingSlash: "always"` 决定的，分享链接时注意。
