@@ -36,6 +36,7 @@ pnpm check      # astro check 类型检查
 | `src/content/posts/` | 文章，每篇一个 `.md`，URL 是 `/posts/<文件名>/`（不是根路径）。**目前是空的**，只有 `.gitkeep` 占位 |
 | `src/content/spec/about.md` | About 页正文（页面标题来自 i18n，正文里的 `# About` 是手写的） |
 | `src/assets/images/avatar.jpg` | 头像（构建时由 Astro 转 webp 优化） |
+| `src/layouts/Layout.astro` | 全局布局；文件末尾是自定义鼠标光标（mouse-follower + GSAP），只在 `hover: hover` 且非 `prefers-reduced-motion` 时启用 |
 | `.github/workflows/deploy.yml` | 推送到 `main` 自动构建 + 部署到 Pages |
 
 文章 frontmatter 字段：`title` `published` `description` `image` `tags` `category` `draft` `lang`。`draft: true` 的文章不会出现在构建产物里。

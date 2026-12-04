@@ -565,3 +565,58 @@ if (window.swup) {
 	document.addEventListener("swup:enable", setup)
 }
 </script>
+
+<script>
+import { gsap } from "gsap";
+import MouseFollower from "mouse-follower";
+import "mouse-follower/dist/mouse-follower.min.css";
+
+// 触屏设备和开启「减少动态效果」的用户保留系统光标
+const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+if (canHover && !reducedMotion) {
+	MouseFollower.registerGSAP(gsap);
+	new MouseFollower({
+		speed: 0.35,
+		skewing: 5,
+		stateDetection: {
+			"-pointer": "a,button,code",
+			"-hidden": "iframe",
+		},
+	});
+	document.documentElement.classList.add("custom-cursor");
+}
+</script>
+
+<style is:global>
+/* 只在自定义光标启用后隐藏系统光标，避免触屏设备没有指针 */
+html.custom-cursor,
+html.custom-cursor * {
+	cursor: none !important;
+}
+/* 输入框保留文本光标，否则没法定位输入位置 */
+html.custom-cursor input,
+html.custom-cursor textarea {
+	cursor: text !important;
+}
+
+html .mf-cursor {
+	z-index: 9999;
+	mix-blend-mode: exclusion;
+}
+html .mf-cursor::before {
+	top: -5vh;
+	left: -5vh;
+	width: 10vh;
+	height: 10vh;
+	background: white;
+	transform: scale(0.3);
+}
+html .mf-cursor.-pointer::before {
+	transform: scale(0.5);
+}
+html .mf-cursor.-active::before {
+	transform: scale(0.6);
+}
+</style>
