@@ -29,16 +29,19 @@ pnpm check      # astro check 类型检查
 
 ## 写文章流程（重要）
 
-文章源目录是 `/home/XiaoCRQ/Work/Blog`（**不在本仓库里**）。**不要直接改 `src/content/posts/`**：下次同步时仓库里多出来的文件会被当成「已删除」清掉。
+文章源目录是 `/home/XiaoCRQ/Work/Blog`（**不在本仓库里**）。**不要直接改 `src/content/posts/`**：`-p` 会把整个目录整体替换。
 
 ```bash
 cd /home/XiaoCRQ/Work/Blog
-./tool.sh -n 新文章名    # 建模板（published 用当前日期）
-./tool.sh -s --dry-run   # 先看会改什么
-./tool.sh -s             # 同步 → pnpm build → git commit → git push
+./tool.sh -n 新文章名   # 建模板（published 用当前日期）
+./tool.sh -p            # 用本目录内容整体替换仓库 posts（只复制，不提交）
+./tool.sh -u            # 对比 posts 的 diff → pnpm build → commit（新增/修改/删除）→ pull --rebase → push
+./tool.sh -t            # 只打印将要用的 commit 信息，不构建/不提交/不推送
 ```
 
-`tool.sh` 的规则：顶部 `EXCLUDE=("tool.sh" ".example")` 里的路径不参与同步；新文件复制、同名但内容不同的覆盖、posts 有而源目录没有的删除；同步前校验每篇 `.md` 的 `title`/`published`；先 `git pull --rebase`；commit message 列出新增/更新/删除；构建失败不提交；有删除时把 `node_modules/.astro/data-store.json` 改名成 `.bak`（绕开 Astro 内容缓存坑）；源目录为空而 posts 还有文章时会中止（防误清空，`--allow-empty` 强制）。push 用 `GIT_TERMINAL_PROMPT=1`，密码/口令在终端交互输入。
+- `-p / --push`：`EXCLUDE=("tool.sh" ".example")` 和以 `.` 开头的路径不参与；先校验每篇 `.md` 的 `title`/`published`；源目录为空而 posts 有文件时中止（防误清空，`--allow-empty` 强制）；清空 posts 后全量复制，并把 `node_modules/.astro/data-store.json` 改名成 `.bak`（绕开 Astro 内容缓存坑）。
+- `-u / --update`：`git add posts` 后用 `git diff --cached --name-status` 分类，message 固定为 `chore(posts): 同步文章更新` + `新增: ...` / `修改: ...` / `删除: ...`，先打印到屏幕再提交；无变化就直说不用提交；构建失败不提交；提交后才 `git pull --rebase --autostash`，最后 push（`GIT_TERMINAL_PROMPT=1`，密码/口令终端输入）。
+- `-t / --test`：与 `-u` 同一套 diff 分类和 message 生成，但只打印、不构建不提交不推送。
 
 示例文章（中文版 fuwari 示例）在 `/home/XiaoCRQ/Work/Blog/.example/`，不参与构建、不会上线。
 

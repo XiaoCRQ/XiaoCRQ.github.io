@@ -17,7 +17,7 @@
 
 | 路径 | 作用 |
 |---|---|
-| `/home/XiaoCRQ/Work/Blog/` | **文章源目录**：写 `.md`、放封面图都在这里，`tool.sh` 负责新建与同步 |
+| `/home/XiaoCRQ/Work/Blog/` | **文章源目录**：写 `.md`、放封面图都在这里，`tool.sh` 负责新建（`-n`）、复制（`-p`）、提交（`-u`）、预演（`-t`） |
 | `src/content/posts/` | 从上面同步过来的文章（构建用），**不要直接编辑** |
 | `src/content/spec/about.md` | 「关于」页正文 |
 | `src/config.ts` | 站点标题、副标题、语言、主题色、导航栏、侧边栏个人信息、社交链接 |
@@ -34,31 +34,49 @@
 
 ```bash
 cd /home/XiaoCRQ/Work/Blog
-./tool.sh -n 文章名       # 新建带 frontmatter 的模板（不给名字就 post-日期-时间）
-./tool.sh -s --dry-run    # 可选：先看会新增/更新/删除哪些文件
-./tool.sh -s              # 同步 → 构建 → 提交 → 推送
+./tool.sh -n 文章名   # 新建带 frontmatter 的模板（不给名字就 post-日期-时间）
+./tool.sh -p          # 用本目录内容整体替换仓库的 posts（只复制，不提交）
+./tool.sh -u          # 对比 diff → 构建 → 提交（新增/修改/删除）→ 拉取 → 推送
+./tool.sh -t          # 只看提交信息长什么样，不构建/不提交/不推送
 ```
 
-`tool.sh` 做的事：
+`-p` 做的事：
 
-1. 扫描 `~/Work/Blog` 下所有文件，`EXCLUDE=("tool.sh" ".example")` 里的跳过（改脚本顶部数组即可增减排除项）
+1. 扫描 `~/Work/Blog` 下所有文件，`EXCLUDE=("tool.sh" ".example")` 和以 `.` 开头的都跳过（改脚本顶部 `EXCLUDE` 数组即可增减）
 2. 校验每篇 `.md` 的 `title`、`published`，有问题直接报出文件名并停下
-3. `git pull --rebase` 先拉远端
-4. 和仓库的 `src/content/posts/` 对比：新文件复制、同名但内容不同就覆盖、仓库里有而这里没有的删除
-5. `pnpm build`，失败就停下不提交
-6. `git commit`（message 里列出新增/更新/删除的文件）→ `git push`（密码/口令在终端里输入）
+3. **清空仓库的 `src/content/posts/`**，再把本目录内容全量复制过去
 
-安全阀：源目录一篇都没有、而仓库里还有文章时会中止（避免误清空），确实要清空就加 `--allow-empty`。
+所以 `-p` 是「整体替换」：你在 `~/Work/Blog` 删掉的文章，仓库里也会跟着消失。
+安全阀：本目录一篇文章都没有、而仓库里还有文章时会中止（避免误清空），确实要清空就加 `--allow-empty`。
 
-所以 **删文章 = 直接删 `~/Work/Blog` 里的文件**，再跑一次脚本。
+`-u` 做的事：
+
+1. `git add src/content/posts`，对比 HEAD 得出新增 / 修改 / 删除的文件
+2. 没有变化就直接说「不用提交」并结束
+3. 把提交信息打印到屏幕，形如：
+
+   ```
+   chore(posts): 同步文章更新
+
+   新增: 新文章.md
+   修改: 旧文章.md
+   删除: 不要了.md
+   ```
+
+4. `pnpm build`，失败就停下不提交
+5. `git commit` → `git pull --rebase --autostash` → `git push`（要密码就在终端里输入）
+
+只想看提交信息、不想真的提交时用 `./tool.sh -t`（不会构建、不会提交、不会推送）。
+
+日常流程：`-p` 复制 → `pnpm dev` 看效果 → `-u` 提交上线。
 
 示例文章在 `~/Work/Blog/.example/`，随时可以翻语法，不参与同步、不会上线。
 
-本地预览：同步一次后 `cd /home/XiaoCRQ/Work/Program/Project/Blog && pnpm dev`。
+本地预览：`-p` 之后 `cd /home/XiaoCRQ/Work/Program/Project/Blog && pnpm dev`。
 
 ### 不要用 `pnpm new-post`
 
-它往仓库的 `src/content/posts/` 写文件，下次同步会被当成「仓库有、源目录没有」而删掉。新建文章用 `./tool.sh -n 文章名`。
+它往仓库的 `src/content/posts/` 写文件，下一次 `-p` 会把它清掉。新建文章用 `./tool.sh -n 文章名`。
 
 ### 文件名就是网址
 
@@ -183,7 +201,7 @@ $$
   ```bash
   mv node_modules/.astro /tmp/astro-cache-$(date +%s)
   ```
-  然后重新 `pnpm build`。换电脑/CI 上不会遇到，只有本地删文章才会。`tool.sh -s` 检测到删除时会自动做这一步。
+  然后重新 `pnpm build`。换电脑/CI 上不会遇到，只有本地删文章才会。`tool.sh -p` 每次都会自动做这一步。
 - **构建偶发报 `The \`link\` class does not exist` / `btn-regular-dark` class does not exist**：原因是 `markdown.css` 跨文件 `@apply` 了 `main.css` 的自定义类，Tailwind 时会好时坏（不是你的文章写错了）。已改成直接写工具类；以后写 CSS 别 `@apply` 别的文件定义的自定义类。
 - **`The collection "posts" does not exist or is empty`**：文章全删空后构建会刷这行警告，只是警告，构建仍然成功（exit 0），不用管。
 - **中文搜索搜不全**：仅当 `lang` 改回 `zh_CN` 时出现 —— Pagefind 对 `zh-cn` 不做词干处理（日志里 `doesn't support stemming`），搜"比赛"不会命中"比赛的"。现在是 `en`，没这个问题。
