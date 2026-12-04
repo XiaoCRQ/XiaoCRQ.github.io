@@ -184,7 +184,7 @@ $$
   mv node_modules/.astro /tmp/astro-cache-$(date +%s)
   ```
   然后重新 `pnpm build`。换电脑/CI 上不会遇到，只有本地删文章才会。`tool.sh -s` 检测到删除时会自动做这一步。
-- **没有文章时构建报 `The \`link\` class does not exist`**：`src/styles/markdown.css:23` 用 `@apply ... link ...` 引用了 `main.css` 的 `.link`，没有文章时 Tailwind 扫不到这个类。`tailwind.config.cjs` 里已加 `safelist: ["link", "link-lg", "expand-animation"]` 兜底，别删。
+- **构建偶发报 `The \`link\` class does not exist` / `btn-regular-dark` class does not exist**：原因是 `markdown.css` 跨文件 `@apply` 了 `main.css` 的自定义类，Tailwind 时会好时坏（不是你的文章写错了）。已改成直接写工具类；以后写 CSS 别 `@apply` 别的文件定义的自定义类。
 - **`The collection "posts" does not exist or is empty`**：文章全删空后构建会刷这行警告，只是警告，构建仍然成功（exit 0），不用管。
 - **中文搜索搜不全**：仅当 `lang` 改回 `zh_CN` 时出现 —— Pagefind 对 `zh-cn` 不做词干处理（日志里 `doesn't support stemming`），搜"比赛"不会命中"比赛的"。现在是 `en`，没这个问题。
 - **网址一律带尾斜杠**：`/posts/xxx/` 能开，`/posts/xxx` 会 404。这是 `trailingSlash: "always"` 决定的，分享链接时注意。

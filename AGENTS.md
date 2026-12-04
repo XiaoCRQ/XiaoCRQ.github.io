@@ -76,7 +76,7 @@ cd /home/XiaoCRQ/Work/Blog
 - **本地删掉文章后，构建仍会生成旧文章页面并报 `Image file not found`**：Astro 5 的内容缓存是 `node_modules/.astro/data-store.json`，删 `.astro/` 没用。清缓存：`mv node_modules/.astro /tmp/astro-cache-backup`，再重新 `pnpm build`。
 - **同一个坑在 CI 上更隐蔽**：`withastro/action@v5` 默认 `cache: true`，缓存 `node_modules/.astro`，key 是 `astro-cache-<os>-<sha>` 但 `restore-keys` 是前缀 `astro-cache-<os>-`，也就是**不管内容变没变都命中上一次的缓存**。删文章后 Actions 会拿旧 data-store 去渲染已删除的文章，报 `[ERROR] Image file not found: src/content/posts/guide/cover.jpeg` + `file is not a function` 然后 exit 1。所以 `deploy.yml` 里明确设了 `cache: false`，不要打开。
 - 文章集合为空时构建会输出 `The collection "posts" does not exist or is empty`，只是警告，exit code 仍为 0。现在 posts 为空是正常状态（文章在 `~/Work/Blog`）。
-- **空 posts 会让构建失败，靠 `safelist` 兜住**：`src/styles/markdown.css:23` 的 `@apply relative bg-none link font-medium ...` 引用了 `main.css` 的 `.link`，没有文章时 Tailwind 扫不到这个类，报 `The `link` class does not exist`。所以 `tailwind.config.cjs` 里加了 `safelist: ["link", "link-lg", "expand-animation"]`，别删。
+- **不要在 `markdown.css` 里 `@apply` `main.css` 定义的自定义类**（`.link`、`.btn-regular-dark` 等）：Tailwind 按文件独立处理，跨文件引用会**偶发**报 `The `link` class does not exist`（十次构建挂两三次，极难查）。已内联成等价工具类，`src/styles/markdown.css:24` 和 `:69` 有注释，新增样式照这个写法。
 - 给用户的写作手册在 `usage.md`，改写作相关规则时两处一起更新。
 
 ## 协作偏好
