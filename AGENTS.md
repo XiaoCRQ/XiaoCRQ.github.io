@@ -33,11 +33,12 @@ pnpm check      # astro check 类型检查
 
 ```bash
 cd /home/XiaoCRQ/Work/Blog
-node sync.mjs --dry-run   # 先看会改什么
-node sync.mjs             # 同步 → pnpm build → git commit → git push
+./tool.sh -n 新文章名    # 建模板（published 用当前日期）
+./tool.sh -s --dry-run   # 先看会改什么
+./tool.sh -s             # 同步 → pnpm build → git commit → git push
 ```
 
-`sync.mjs` 的规则：顶部 `EXCLUDE = ["sync.mjs", ".example"]` 里的路径不参与同步；新文件复制、同名但内容不同的覆盖、posts 有而源目录没有的删除；commit message 列出新增/更新/删除；构建失败不提交；有删除时把 `node_modules/.astro/data-store.json` 改名成 `.bak`（绕开 Astro 内容缓存坑）；源目录为空而 posts 还有文章时会中止（防误清空，`--allow-empty` 强制）。push 仍会因本机 SSH 失败，脚本会提示手动执行。
+`tool.sh` 的规则：顶部 `EXCLUDE=("tool.sh" ".example")` 里的路径不参与同步；新文件复制、同名但内容不同的覆盖、posts 有而源目录没有的删除；同步前校验每篇 `.md` 的 `title`/`published`；先 `git pull --rebase`；commit message 列出新增/更新/删除；构建失败不提交；有删除时把 `node_modules/.astro/data-store.json` 改名成 `.bak`（绕开 Astro 内容缓存坑）；源目录为空而 posts 还有文章时会中止（防误清空，`--allow-empty` 强制）。push 用 `GIT_TERMINAL_PROMPT=1`，密码/口令在终端交互输入。
 
 示例文章（中文版 fuwari 示例）在 `/home/XiaoCRQ/Work/Blog/.example/`，不参与构建、不会上线。
 
@@ -47,7 +48,7 @@ node sync.mjs             # 同步 → pnpm build → git commit → git push
 |---|---|
 | `astro.config.mjs` | `site` 必须是 `https://xiaocrq.github.io/`；`base` 保持 `/`；`trailingSlash: "always"`（URL 一律带尾斜杠） |
 | `src/config.ts` | 站点标题（`title: "XiaoCRQ"`）、副标题、`lang: "en"`（界面文案是英文，正文内容是中文）、主题色、导航栏、侧边栏资料卡片、许可证 |
-| `src/content/posts/` | 文章，每篇一个 `.md`，URL 是 `/posts/<文件名>/`（不是根路径）。**仓库里这个目录默认是空的**，文章由 `/home/XiaoCRQ/Work/Blog/sync.mjs` 从用户写作目录同步进来；示例文章在 `/home/XiaoCRQ/Work/Blog/.example/` |
+| `src/content/posts/` | 文章，每篇一个 `.md`，URL 是 `/posts/<文件名>/`（不是根路径）。**仓库里这个目录默认是空的**，文章由 `/home/XiaoCRQ/Work/Blog/tool.sh` 从用户写作目录同步进来；示例文章在 `/home/XiaoCRQ/Work/Blog/.example/` |
 | `src/content/spec/about.md` | About 页正文（页面标题来自 i18n，正文里的 `# About` 是手写的） |
 | `src/assets/images/avatar.jpg` | 头像（构建时由 Astro 转 webp 优化） |
 | `src/layouts/Layout.astro` | 全局布局；文件末尾是自定义鼠标光标（mouse-follower + GSAP），只在 `hover: hover` 且非 `prefers-reduced-motion` 时启用 |

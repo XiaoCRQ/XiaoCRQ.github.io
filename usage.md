@@ -17,7 +17,7 @@
 
 | 路径 | 作用 |
 |---|---|
-| `/home/XiaoCRQ/Work/Blog/` | **文章源目录**：写 `.md`、放封面图都在这里，`sync.mjs` 负责同步到仓库 |
+| `/home/XiaoCRQ/Work/Blog/` | **文章源目录**：写 `.md`、放封面图都在这里，`tool.sh` 负责新建与同步 |
 | `src/content/posts/` | 从上面同步过来的文章（构建用），**不要直接编辑** |
 | `src/content/spec/about.md` | 「关于」页正文 |
 | `src/config.ts` | 站点标题、副标题、语言、主题色、导航栏、侧边栏个人信息、社交链接 |
@@ -34,17 +34,19 @@
 
 ```bash
 cd /home/XiaoCRQ/Work/Blog
-# 新建 xxx.md，frontmatter 见下一节
-node sync.mjs --dry-run   # 可选：先看会新增/更新/删除哪些文件
-node sync.mjs             # 同步 → 构建 → 提交 → 推送
+./tool.sh -n 文章名       # 新建带 frontmatter 的模板（不给名字就 post-日期-时间）
+./tool.sh -s --dry-run    # 可选：先看会新增/更新/删除哪些文件
+./tool.sh -s              # 同步 → 构建 → 提交 → 推送
 ```
 
-`sync.mjs` 做的事：
+`tool.sh` 做的事：
 
-1. 扫描 `~/Work/Blog` 下所有文件，`EXCLUDE = ["sync.mjs", ".example"]` 里的跳过（改脚本顶部数组即可增减排除项）
-2. 和仓库的 `src/content/posts/` 对比：新文件复制、同名但内容不同就覆盖、仓库里有而这里没有的删除
-3. `pnpm build`，失败就停下不提交
-4. `git commit`（message 里列出新增/更新/删除的文件）→ `git push`
+1. 扫描 `~/Work/Blog` 下所有文件，`EXCLUDE=("tool.sh" ".example")` 里的跳过（改脚本顶部数组即可增减排除项）
+2. 校验每篇 `.md` 的 `title`、`published`，有问题直接报出文件名并停下
+3. `git pull --rebase` 先拉远端
+4. 和仓库的 `src/content/posts/` 对比：新文件复制、同名但内容不同就覆盖、仓库里有而这里没有的删除
+5. `pnpm build`，失败就停下不提交
+6. `git commit`（message 里列出新增/更新/删除的文件）→ `git push`（密码/口令在终端里输入）
 
 安全阀：源目录一篇都没有、而仓库里还有文章时会中止（避免误清空），确实要清空就加 `--allow-empty`。
 
@@ -56,7 +58,7 @@ node sync.mjs             # 同步 → 构建 → 提交 → 推送
 
 ### 不要用 `pnpm new-post`
 
-它往仓库的 `src/content/posts/` 写文件，下次同步会被当成「仓库有、源目录没有」而删掉。新建文章直接在 `~/Work/Blog` 里建 `.md`。
+它往仓库的 `src/content/posts/` 写文件，下次同步会被当成「仓库有、源目录没有」而删掉。新建文章用 `./tool.sh -n 文章名`。
 
 ### 文件名就是网址
 
@@ -181,7 +183,7 @@ $$
   ```bash
   mv node_modules/.astro /tmp/astro-cache-$(date +%s)
   ```
-  然后重新 `pnpm build`。换电脑/CI 上不会遇到，只有本地删文章才会。`sync.mjs` 检测到删除时会自动做这一步。
+  然后重新 `pnpm build`。换电脑/CI 上不会遇到，只有本地删文章才会。`tool.sh -s` 检测到删除时会自动做这一步。
 - **没有文章时构建报 `The \`link\` class does not exist`**：`src/styles/markdown.css:23` 用 `@apply ... link ...` 引用了 `main.css` 的 `.link`，没有文章时 Tailwind 扫不到这个类。`tailwind.config.cjs` 里已加 `safelist: ["link", "link-lg", "expand-animation"]` 兜底，别删。
 - **`The collection "posts" does not exist or is empty`**：文章全删空后构建会刷这行警告，只是警告，构建仍然成功（exit 0），不用管。
 - **中文搜索搜不全**：仅当 `lang` 改回 `zh_CN` 时出现 —— Pagefind 对 `zh-cn` 不做词干处理（日志里 `doesn't support stemming`），搜"比赛"不会命中"比赛的"。现在是 `en`，没这个问题。
