@@ -46,6 +46,8 @@ node sync.mjs             # 同步 → 构建 → 提交 → 推送
 3. `pnpm build`，失败就停下不提交
 4. `git commit`（message 里列出新增/更新/删除的文件）→ `git push`
 
+安全阀：源目录一篇都没有、而仓库里还有文章时会中止（避免误清空），确实要清空就加 `--allow-empty`。
+
 所以 **删文章 = 直接删 `~/Work/Blog` 里的文件**，再跑一次脚本。
 
 示例文章在 `~/Work/Blog/.example/`，随时可以翻语法，不参与同步、不会上线。

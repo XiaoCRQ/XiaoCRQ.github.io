@@ -37,7 +37,7 @@ node sync.mjs --dry-run   # 先看会改什么
 node sync.mjs             # 同步 → pnpm build → git commit → git push
 ```
 
-`sync.mjs` 的规则：顶部 `EXCLUDE = ["sync.mjs", ".example"]` 里的路径不参与同步；新文件复制、同名但内容不同的覆盖、posts 有而源目录没有的删除；commit message 列出新增/更新/删除；构建失败不提交；有删除时先把 `node_modules/.astro` 挪到 `/tmp`（绕开 Astro 内容缓存坑）。push 仍会因本机 SSH 失败，脚本会提示手动执行。
+`sync.mjs` 的规则：顶部 `EXCLUDE = ["sync.mjs", ".example"]` 里的路径不参与同步；新文件复制、同名但内容不同的覆盖、posts 有而源目录没有的删除；commit message 列出新增/更新/删除；构建失败不提交；有删除时把 `node_modules/.astro/data-store.json` 改名成 `.bak`（绕开 Astro 内容缓存坑）；源目录为空而 posts 还有文章时会中止（防误清空，`--allow-empty` 强制）。push 仍会因本机 SSH 失败，脚本会提示手动执行。
 
 示例文章（中文版 fuwari 示例）在 `/home/XiaoCRQ/Work/Blog/.example/`，不参与构建、不会上线。
 
