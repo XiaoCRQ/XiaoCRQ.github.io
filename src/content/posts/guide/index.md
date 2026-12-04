@@ -47,3 +47,9 @@ src/content/posts/
     ├── cover.png
     └── index.md
 ```
+
+本目录下就放着几篇测试文章，可以直接对照它们的地址看上面的规则：
+
+- [子目录文章示例](/posts/guide/subdir-basics/) —— `guide/subdir-basics.md`
+- [多层嵌套 + 同目录封面图](/posts/guide/nested/) —— `guide/nested/index.md`
+- [同一目录的第二篇文章](/posts/guide/nested/second-post/) —— `guide/nested/second-post.md`
