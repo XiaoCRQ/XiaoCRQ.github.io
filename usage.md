@@ -38,6 +38,7 @@ cd /home/XiaoCRQ/Work/Blog
 ./tool.sh -p          # 用本目录内容整体替换仓库的 posts（只复制，不提交）
 ./tool.sh -u          # 对比 diff → 构建 → 提交（新增/修改/删除）→ 拉取 → 推送
 ./tool.sh -t          # 只看提交信息长什么样，不构建/不提交/不推送
+./tool.sh -d          # 启动本地预览（http://localhost:4321，Ctrl+C 退出）
 ```
 
 `-p` 做的事：
@@ -72,7 +73,7 @@ cd /home/XiaoCRQ/Work/Blog
 
 示例文章在 `~/Work/Blog/.example/`，随时可以翻语法，不参与同步、不会上线。
 
-本地预览：`-p` 之后 `cd /home/XiaoCRQ/Work/Program/Project/Blog && pnpm dev`。
+本地预览：`./tool.sh -d`（等同于 `cd /home/XiaoCRQ/Work/Program/Project/Blog && pnpm dev`）。记得先跑 `-p`，否则看到的是仓库里上一次的副本。
 
 ### 不要用 `pnpm new-post`
 

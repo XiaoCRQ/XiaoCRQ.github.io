@@ -37,11 +37,13 @@ cd /home/XiaoCRQ/Work/Blog
 ./tool.sh -p            # 用本目录内容整体替换仓库 posts（只复制，不提交）
 ./tool.sh -u            # 对比 posts 的 diff → pnpm build → commit（新增/修改/删除）→ pull --rebase → push
 ./tool.sh -t            # 只打印将要用的 commit 信息，不构建/不提交/不推送
+./tool.sh -d            # 在项目里启动 pnpm dev 预览（http://localhost:4321，Ctrl+C 退出）
 ```
 
 - `-p / --push`：`EXCLUDE=("tool.sh" ".example")` 和以 `.` 开头的路径不参与；先校验每篇 `.md` 的 `title`/`published`；源目录为空而 posts 有文件时中止（防误清空，`--allow-empty` 强制）；清空 posts 后全量复制，并把 `node_modules/.astro/data-store.json` 改名成 `.bak`（绕开 Astro 内容缓存坑）。
 - `-u / --update`：`git add posts` 后用 `git diff --cached --name-status` 分类，message 固定为 `chore(posts): 同步文章更新` + `新增: ...` / `修改: ...` / `删除: ...`，先打印到屏幕再提交；无变化就直说不用提交；构建失败不提交；提交后才 `git pull --rebase --autostash`，最后 push（`GIT_TERMINAL_PROMPT=1`，密码/口令终端输入）。
 - `-t / --test`：与 `-u` 同一套 diff 分类和 message 生成，但只打印、不构建不提交不推送。
+- `-d / --dev`：`cd` 到 `$SITE` 后 `exec pnpm dev`，参数原样透传；Ctrl+C 退出。
 
 示例文章（中文版 fuwari 示例）在 `/home/XiaoCRQ/Work/Blog/.example/`，不参与构建、不会上线。
 
