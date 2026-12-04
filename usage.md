@@ -167,7 +167,7 @@ $$
   mv node_modules/.astro /tmp/astro-cache-$(date +%s)
   ```
   然后重新 `pnpm build`。换电脑/CI 上不会遇到，只有本地删文章才会。
-- **`The collection "posts" does not exist or is empty`**：文章全删空后构建会刷这行警告，只是警告，构建仍然成功（exit 0），不用管。`src/content/posts/.gitkeep` 是用来保住这个空目录的，别删。
+- **`The collection "posts" does not exist or is empty`**：文章全删空后构建会刷这行警告，只是警告，构建仍然成功（exit 0），不用管。
 - **中文搜索搜不全**：仅当 `lang` 改回 `zh_CN` 时出现 —— Pagefind 对 `zh-cn` 不做词干处理（日志里 `doesn't support stemming`），搜"比赛"不会命中"比赛的"。现在是 `en`，没这个问题。
 - **网址一律带尾斜杠**：`/posts/xxx/` 能开，`/posts/xxx` 会 404。这是 `trailingSlash: "always"` 决定的，分享链接时注意。
 - **推送只有你能做**：这台机器上 `git push` 会因为 SSH key 未授权而失败（`Permission denied (publickey)`）。要用 GitHub 上已配置的 SSH key 或令牌。AI 助手只能改代码，推送要你自己执行。
@@ -178,7 +178,6 @@ $$
 
 ## 八、待办 / 想法
 
-- [ ] 换掉模板自带的 `src/assets/images/demo-banner.png`（898KB）
 - [ ] 要不要加评论系统（fuwari 本身不带）
 - [ ] 要不要绑自定义域名
 - [ ] 指定 favicon（`src/config.ts` 的 `siteConfig.favicon`）
