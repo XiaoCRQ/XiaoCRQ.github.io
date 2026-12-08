@@ -9,8 +9,8 @@
 | 线上地址 | https://xiaocrq.github.io/ |
 | 仓库 | `XiaoCRQ/XiaoCRQ.github.io`（SSH：`git@github.com:XiaoCRQ/XiaoCRQ.github.io.git`） |
 | 本地目录 | `/home/XiaoCRQ/Work/Program/Project/Blog` |
-| 主题 | fuwari（Astro 5 静态站） |
-| 分支 | `main` = 博客源码；`main_back` = 换主题前的旧 HTML 首页（别删） |
+| 主题 | Firefly（Astro 7 静态站） |
+| 分支 | `main` = 博客源码；`fuwari-backup` = 迁移前的 fuwari 代码；`main_back` = 更早的旧 HTML 首页（别删） |
 | 包管理器 | 只能用 pnpm（`package.json` 里 `preinstall` 强制检查，npm/yarn 直接报错） |
 
 ## 二、目录速查
@@ -20,9 +20,10 @@
 | `/home/XiaoCRQ/Work/Blog/` | **文章源目录**：写 `.md`、放封面图都在这里，`tool.sh` 负责新建（`-n`）、复制（`-p`）、提交（`-u`）、预演（`-t`） |
 | `src/content/posts/` | 从上面同步过来的文章（构建用），**不要直接编辑** |
 | `src/content/spec/about.md` | 「关于」页正文 |
-| `src/config.ts` | 站点标题、副标题、语言、主题色、导航栏、侧边栏个人信息、社交链接 |
+| `src/config/siteConfig.ts` | 站点标题、副标题、语言、主题色、导航栏品牌、页面开关 |
+| `src/config/` 其他文件 | 导航栏、侧边栏资料、壁纸、音乐、评论、相册等（文件名即用途） |
 | `astro.config.mjs` | `site`（正式网址）、`base`、构建插件配置 |
-| `src/assets/images/avatar.jpg` | 头像（换成别的图时替换这个文件，或改 `config.ts` 里的路径） |
+| `src/assets/images/avatar.jpg` | 头像（换成别的图时替换这个文件，或改 `profileConfig.ts` 里的路径） |
 | `public/` | 原样复制的静态文件，按 `/文件名` 访问 |
 | `.github/workflows/deploy.yml` | 自动部署配置，一般不用动 |
 | `dist/` | 构建产物，**不要提交**，已忽略 |
@@ -113,7 +114,11 @@ lang: ''
 | `tags` | 否 | 标签数组，显示在文章里，可点击筛选 |
 | `category` | 否 | 分类，单个字符串 |
 | `draft` | 否 | `true` 时**不会**被构建出来，等于不发布；本地 dev 也不显示 |
-| `lang` | 否 | 留空即使用站点语言（现在是 `en`） |
+| `lang` | 否 | 留空即使用站点语言（现在是 `zh_CN`） |
+| `pinned` | 否 | `true` 时置顶 |
+| `series` / `seriesOrder` | 否 | 系列名与系列内顺序 |
+| `comment` | 否 | `false` 关闭本文评论（当前评论系统本身是关的） |
+| `password` / `passwordHint` | 否 | 加密文章密码与提示 |
 
 ## 五、写作语法
 
@@ -121,7 +126,7 @@ lang: ''
 
 普通 Markdown：`#` 一级标题（正文里一般从 `##` 开始）、`**粗体**`、`*斜体*`、`` `行内代码` ``、`[链接](https://example.com)`、`> 引用`、`- 列表`、`1. 有序列表`、`---` 分隔线。
 
-标题会自动生成右侧目录（TOC），只收集 `##` / `###`（`src/config.ts` 里 `toc.depth: 2`）。
+标题会自动生成右侧目录（TOC），默认收集 `##` / `###`（深度在 `src/config/siteConfig.ts` 的 `post.toc` 里调）。
 
 ### 代码块
 
@@ -181,18 +186,24 @@ $$
 
 ## 六、改站点信息
 
-全都在 `src/config.ts`：
+全都在 `src/config/` 里，常用的几个：
 
 | 想改什么 | 改哪个 |
 |---|---|
-| 浏览器标签页 / 左上角标题 | `siteConfig.title`（现在是 `XiaoCRQ`） |
-| 标题下面那行小字 | `siteConfig.subtitle` |
-| 界面语言（导航栏、列表标题等文案） | `siteConfig.lang`（现在是 `en` → Home/Archive/About；改成 `zh_CN` → 首页/归档/关于） |
-| 主题色 | `siteConfig.themeColor.hue`（0 红 / 200 青 / 250 蓝 / 345 粉） |
-| 顶部导航 | `navBarConfig.links` |
-| 侧边栏头像、名字、简介 | `profileConfig` |
-| 侧边栏社交图标 | `profileConfig.links`（图标名去 https://icones.js.org/ 查） |
-| 文章版权声明 | `licenseConfig` |
+| 浏览器标签页 / 左上角标题 | `siteConfig.ts` 的 `title`（现在是 `XiaoCRQ`） |
+| 标题下面那行小字 | `siteConfig.ts` 的 `subtitle` |
+| 界面语言 | `siteConfig.ts` 的 `SITE_LANG`（现在是 `zh_CN`；改 `en` 变英文界面） |
+| 主题色 | `siteConfig.ts` 的 `themeColor.hue`（0 红 / 200 青 / 250 蓝 / 345 粉） |
+| 顶部导航 | `navBarConfig.ts` |
+| 侧边栏头像、名字、简介 | `profileConfig.ts` |
+| 侧边栏社交图标 | `profileConfig.ts` 的 `links`（图标名去 https://icones.js.org/ 查） |
+| 侧边栏显示哪些组件 | `sidebarConfig.ts` |
+| 壁纸 / 横幅文字 | `backgroundWallpaper.ts`（当前全屏 `hero` + 视频壁纸，静态图是视频第一帧） |
+| 首页大标题 / 打字机副标题 | `backgroundWallpaper.ts` 的 `common.homeText` |
+| 显示设置面板 | `displaySettingsConfig.ts`（导航栏调色板，已开启；只显示外观/壁纸） |
+| B 站追番 | `siteConfig.ts` 的 `pages.bilibili` + `bilibili.uid`（现在 `449655435`） |
+| 文章版权声明 | `licenseConfig.ts` |
+| 鼠标光标 | `src/layouts/Layout.astro` 末尾（gsap + mouse-follower） |
 
 改完 `pnpm dev` 看效果，满意就 commit + push。
 
@@ -205,7 +216,7 @@ $$
   然后重新 `pnpm build`。换电脑/CI 上不会遇到，只有本地删文章才会。`tool.sh -p` 每次都会自动做这一步。
 - **构建偶发报 `The \`link\` class does not exist` / `btn-regular-dark` class does not exist**：原因是 `markdown.css` 跨文件 `@apply` 了 `main.css` 的自定义类，Tailwind 时会好时坏（不是你的文章写错了）。已改成直接写工具类；以后写 CSS 别 `@apply` 别的文件定义的自定义类。
 - **`The collection "posts" does not exist or is empty`**：文章全删空后构建会刷这行警告，只是警告，构建仍然成功（exit 0），不用管。
-- **中文搜索搜不全**：仅当 `lang` 改回 `zh_CN` 时出现 —— Pagefind 对 `zh-cn` 不做词干处理（日志里 `doesn't support stemming`），搜"比赛"不会命中"比赛的"。现在是 `en`，没这个问题。
+- **中文搜索搜不全**：Pagefind 对 `zh-cn` 不做词干处理（日志里 `doesn't support stemming for the language zh-cn.`），搜“比赛”不会命中“比赛的”。当前界面语言是 `zh_CN`，这是正常现象。
 - **网址一律带尾斜杠**：`/posts/xxx/` 能开，`/posts/xxx` 会 404。这是 `trailingSlash: "always"` 决定的，分享链接时注意。
 - **推送只有你能做**：这台机器上 `git push` 会因为 SSH key 未授权而失败（`Permission denied (publickey)`）。要用 GitHub 上已配置的 SSH key 或令牌。AI 助手只能改代码，推送要你自己执行。
 - **部署状态在哪看**：https://github.com/XiaoCRQ/XiaoCRQ.github.io/actions —— 绿色 = 已上线，红色 = 构建失败，点进去能看到具体报错。
@@ -215,6 +226,6 @@ $$
 
 ## 八、待办 / 想法
 
-- [ ] 要不要加评论系统（fuwari 本身不带）
+- [ ] 要不要加评论系统（Firefly 支持，当前 `commentConfig.ts` 是 `none`）
 - [ ] 要不要绑自定义域名
-- [ ] 指定 favicon（`src/config.ts` 的 `siteConfig.favicon`）
+- [ ] 指定 favicon（`src/config/siteConfig.ts` 的 `favicon`，现在是 light/dark 两套 32px 图标）

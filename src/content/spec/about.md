@@ -10,4 +10,7 @@
 
 这个博客用来记录学习过程和一些想法。
 
+- GitHub：<https://github.com/XiaoCRQ>
+- Bilibili：<https://space.bilibili.com/449655435>
+
 ::github{repo="XiaoCRQ/XiaoCRQ"}

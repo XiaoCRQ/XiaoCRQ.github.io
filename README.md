@@ -6,10 +6,7 @@
 
 ## 技术栈
 
-- [Astro 5](https://astro.build) + [Svelte 5](https://svelte.dev)
-- 基于 [fuwari](https://github.com/saicaca/fuwari) 主题定制
-- [Tailwind CSS](https://tailwindcss.com)
-- [Pagefind](https://pagefind.app/) 全文搜索
-- [Expressive Code](https://expressive-code.com/) 代码块、[KaTeX](https://katex.org/) 数学公式
+- [Astro 7](https://astro.build) + [Svelte 5](https://svelte.dev)
+- 基于 [Firefly](https://github.com/CuteLeaf/Firefly) 主题定制
 - [mouse-follower](https://github.com/Cuberto/mouse-follower) + GSAP 自定义鼠标光标
 - GitHub Actions 自动部署到 GitHub Pages

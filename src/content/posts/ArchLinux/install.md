@@ -3,7 +3,7 @@ title: ArchLinux 的双系统安装
 published: 2026-12-04
 description: 怎么安装 ArchLinux 双系统
 image: ''
-tags: ["ArchLinux"]
+tags: ["Linux", "ArchLinux", "系统安装"]
 category: 指南
 draft: false
 lang: ''
