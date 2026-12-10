@@ -1,0 +1,265 @@
+---
+title: ArchLinux 的基本配置
+published: 2026-12-04
+updated: 2026-12-10
+description: 怎么配置 ArchLinux 系统
+image: ''
+tags: ["linux"]
+category: 指南
+draft: false
+lang: ''
+---
+
+import { Badge, StepItem, Steps, TabGroup } from "@components/firefly-mdx";
+
+装完系统第一次进来是纯黑屏加一个 `login:`，能用，但离好用还差三步：先让网络和代理通，再装上桌面，最后补输入法和常用软件。顺序不能反——没有代理，下面 `paru` 拉 AUR 包大概率卡死。
+
+# 准备工作
+
+<Steps>
+<StepItem title="连上网">
+
+有线插上就行。无线用 NetworkManager：
+
+```bash
+nmcli device wifi connect <网络名> --ask
+```
+
+回车后输密码。
+
+</StepItem>
+<StepItem title="让终端走代理">
+
+没有无线网卡也没关系，USB 共享网络效果一样。
+
+1. 手机开热点，电脑连上。
+2. 手机上的代理软件里打开「允许来自局域网的连接」，记下 HTTP 代理端口。
+3. 查网关地址：
+
+```bash
+ip route show
+```
+
+输出里 `default via` 后面那个就是网关，比如：
+
+```text
+default via 192.168.2.1 dev wlo1 proto dhcp src 192.168.2.13 metric 600
+```
+
+4. 给当前终端设环境变量（只对这一个终端有效，关掉就没了）：
+
+```bash
+export http_proxy=http://192.168.2.1:7890
+export https_proxy=http://192.168.2.1:7890
+```
+
+5. 验证：
+
+```bash
+ping bing.com
+ping youtube.com
+```
+
+`youtube.com` 能通，说明代理真的生效了——`bing.com` 在国内直连也能通，不能作为判断依据。
+
+</StepItem>
+<StepItem title="装一个 AUR 助手">
+
+官方仓库没有 `paru` / `yay`，得自己编译。二选一：
+
+<TabGroup labels={["yay", "paru"]} client:load>
+
+```bash
+git clone https://aur.archlinux.org/yay.git
+cd yay
+makepkg -si
+```
+
+```bash
+git clone https://aur.archlinux.org/paru.git
+cd paru
+makepkg -si
+```
+
+</TabGroup>
+
+两个功能基本等价，装完后 `sudo pacman -S` 能装的它都能，`sudo pacman -S` 装不了的（AUR 包）也能装。
+
+</StepItem>
+<StepItem title="装上 Clash Verge Rev">
+
+图形化代理客户端，之后就不用每次 `export` 了：
+
+```bash
+paru -S clash-verge-rev-bin
+```
+
+用 `yay` 的把命令换成 `yay -S` 即可。
+
+</StepItem>
+</Steps>
+
+# 配置桌面
+
+Hyprland 是 Wayland 下平铺式的合成器，配置项多到自己写会劝退，这里直接用别人调好的 [End-4 dots-hyprland](https://github.com/end-4/dots-hyprland)。
+
+<Steps>
+<StepItem title="跑安装脚本" icon="rocket">
+
+脚本会自动装 Hyprland、依赖、主题和一堆默认配置：
+
+```bash
+bash <(curl -s https://ii.clsty.link/get)
+```
+
+脚本会问几个问题（分辨率、是否装额外的软件等），按自己情况选。
+
+</StepItem>
+<StepItem title="重启">
+
+```bash
+reboot
+```
+
+正常的话，重启后会直接进 Hyprland 桌面。
+
+</StepItem>
+</Steps>
+
+<Badge type="tip">出问题</Badge> 如果重启后还是黑屏命令行，先手动敲 `Hyprland` 看报错，多半是显卡驱动或环境变量缺失；恢复原状可以删掉 `~/.config/hypr`。
+
+# 配置软件
+
+## 输入法
+
+中文输入必备，`fcitx5` 是 Wayland 下最省心的选择。
+
+```bash
+sudo pacman -S fcitx5 fcitx5-chinese-addons fcitx5-configtool
+```
+
+装完打开图形化配置，点「添加输入法」加一个「拼音」，再到「全局配置」里把切换键设成 `Ctrl+Space`：
+
+```bash
+fcitx5-configtool
+```
+
+End-4 的配置里通常已经带好了 `fcitx5` 的开机自启和环境变量，如果你用的是别家的配置，需要自己在 Hyprland 配置里补上。
+
+## 常用软件
+
+| 用途 | 包名 |
+|---|---|
+| QQ | `linuxqq` |
+| 办公套件 | `libreoffice-fresh libreoffice-fresh-zh-cn` |
+| 终端文件管理器 | `yazi` |
+| 资源监视器 | `btop` |
+| 模糊查找 | `fzf` |
+| ls 的现代替代 | `lsd` |
+| 显示器配置 | `nwg-displays` |
+| Neovim 的 GUI | `neovide` |
+| 浏览器 | `zen-browser`（AUR） |
+
+一次装完：
+
+```bash
+sudo pacman -S linuxqq libreoffice-fresh libreoffice-fresh-zh-cn yazi btop \
+  fzf lsd nwg-displays neovide
+```
+
+`zen-browser` 在 AUR 里，用 `paru -S zen-browser` 单独装。
+
+# 配置登录界面
+
+两种玩法：装一个图形登录管理器，或者干脆不要登录界面，开机直奔桌面。后者看着更「无缝」，代价是没有锁屏和多用户切换。
+
+```mermaid
+graph LR
+    A["开机"] --> B["systemd 拉起 getty@tty1"]
+    B --> C["agetty 自动登录"]
+    C --> D["fish 读 config.fish"]
+    D --> E{"在 TTY1 且没图形会话?"}
+    E -->|是| F["start-hyprland"]
+    E -->|否| G["停在 shell"]
+```
+
+## 方案一：SDDM
+
+最省事，装完开机就会弹登录框：
+
+```bash
+sudo pacman -S sddm
+sudo systemctl enable sddm
+```
+
+主题可以不折腾，SDDM 自带的那套够用。
+
+## 方案二：无 SDDM，TTY1 自动登录
+
+一共三步：让 `getty@tty1` 自动登录，让 `fish` 在 TTY1 里自动拉起桌面，最后处理密钥环。
+
+<Steps>
+<StepItem title="让 TTY1 自动登录">
+
+写一个 systemd override，位置不能改：
+
+```bash
+sudo nvim /etc/systemd/system/getty@tty1.service.d/override.conf
+```
+
+内容（`<你的用户名>` 换成自己的）：
+
+```ini
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/agetty --autologin <你的用户名> --noclear %I $TERM
+```
+
+第一行那个空的 `ExecStart=` 不能省，它的作用是清掉原来的启动命令，否则两条会打架。
+
+重载 systemd：
+
+```bash
+sudo systemctl daemon-reexec
+sudo systemctl daemon-reload
+```
+
+想立刻测试（会踢掉当前会话，建议在虚拟机里试）：
+
+```bash
+sudo systemctl restart getty@tty1
+```
+
+</StepItem>
+<StepItem title="让 fish 自动启动桌面">
+
+只在「TTY1 且当前没有图形会话」时才启动，这样以后在桌面里开终端不会被误触发：
+
+```bash
+nvim ~/.config/fish/config.fish
+```
+
+```fish
+if test -z "$WAYLAND_DISPLAY"; and test (tty) = "/dev/tty1"
+    exec start-hyprland
+end
+```
+
+</StepItem>
+<StepItem title="密钥环弹窗" type="warning">
+
+Hyprland 启动时如果弹窗要你输入密钥来解锁 keyring，是因为登录时没有经过 PAM 自动解锁。两种处理：
+
+- 装 `seahorse`，把 `login` 密钥的密码设为空——方便，但安全性略低。
+- 写一条开机锁屏（已废弃，旧方案，留着备查）：
+
+```bash
+exec-once = sleep 1 && loginctl lock-session
+```
+
+</StepItem>
+</Steps>
+
+# 接下来
+
+桌面有了，输入法能打字了，日常够用。剩下的字体渲染、终端美化、窗口规则这些，边用边改 `~/.config/hypr` 就行。

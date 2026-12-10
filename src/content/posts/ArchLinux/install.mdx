@@ -1,0 +1,373 @@
+---
+title: ArchLinux 的双系统安装
+published: 2026-12-04
+updated: 2026-12-10
+description: 怎么安装 ArchLinux 双系统
+image: ''
+tags: ["linux"]
+category: 指南
+draft: false
+lang: ''
+---
+
+import { Badge, StepItem, Steps, TabGroup } from "@components/firefly-mdx";
+
+从一块空硬盘到能进系统，中间其实就三件事：把硬盘切开、把系统装进去、让引导能找到它。下面按顺序走一遍，每一步都给出现成命令，把 `<...>` 换成你自己的值就能直接粘。
+
+> [!WARNING]
+> 分区和格式化会真删数据。动手前把 Windows 里的重要东西备份好，`cfdisk` 里删错一个分区就没得救。全程确认三遍 `/dev/xxx` 再回车。
+
+# 准备工作
+
+<Steps>
+<StepItem title="下载镜像" icon="rocket">
+
+官方文档在 [Arch Linux wiki](https://wiki.ArchLinuxcn.org/wiki/%E5%AE%89%E8%A3%85%E6%8C%87%E5%8D%97)，境内镜像随便挑一个下：
+
+- [清华源](https://mirrors.tuna.tsinghua.edu.cn/ArchLinux/iso/2024.10.01/)
+- [阿里云](https://mirrors.aliyun.com/ArchLinux/iso/2024.10.01/)
+
+</StepItem>
+<StepItem title="刻录启动 U 盘" icon="zap">
+
+物理机安装用，虚拟机可以跳过这步。
+
+- [Rufus](https://rufus.ie/zh/)：单镜像刻录，插上 U 盘选 ISO 就行。
+- [Ventoy](https://www.ventoy.net/en/index.html)：装一次，之后把 ISO 直接拷进 U 盘就能选，适合一个 U 盘放多个系统。
+
+</StepItem>
+<StepItem title="准备虚拟机" type="note">
+
+新建虚拟机后，引导方式必须改成 UEFI，否则后面 `grub-install --target=x86_64-efi` 会失败。
+
+虚拟机设置 → 选项 → 高级 → UEFI → 确定。
+
+启动进 live 环境后先验证，这一步决定了后面所有引导命令的写法：
+
+```bash
+ls /sys/firmware/efi/efivars
+```
+
+报错、文件不存在、或者目录是空的，都说明当前不是 UEFI 启动。
+
+</StepItem>
+<StepItem title="从 U 盘或光盘引导" icon="flag">
+
+物理机开机连按启动键（F12 / F11 / Esc，看主板），选 U 盘；虚拟机直接启动。看到 `root@archiso ~ #` 就进来了。
+
+</StepItem>
+</Steps>
+
+# 硬盘分区
+
+<Steps>
+<StepItem title="看清现在的分区表">
+
+```bash
+fdisk -l
+```
+
+记下那块盘是 `/dev/nvme0n1` 还是 `/dev/sda`，后面所有命令都用它。
+
+</StepItem>
+<StepItem title="划分 swap 和根分区">
+
+```bash
+cfdisk /dev/<你的硬盘>
+```
+
+用方向键选空闲空间，`New` 建分区，`Type` 改类型（Linux swap / Linux filesystem），最后 `Write` 再 `Quit`。
+
+</StepItem>
+<StepItem title="格式化分区">
+
+按需选一个，注意双系统**不用**动 Windows 的 EFI 分区。
+
+<TabGroup labels={["ESP（独立 EFI 分区）", "swap", "btrfs 根分区"]} client:load>
+
+```bash
+mkfs.fat -F 32 /dev/efi_system_partition
+```
+
+```bash
+mkswap /dev/<交换分区>
+```
+
+```bash
+mkfs.btrfs /dev/<文件分区> -f
+```
+
+</TabGroup>
+
+</StepItem>
+<StepItem title="挂载根分区">
+
+先建 `@` 子卷，再带 `subvol=@` 挂回来——btrfs 的常规做法，以后做快照回滚只影响这个子卷。
+
+```bash
+mount /dev/<root分区> /mnt
+btrfs subvolume create /mnt/@
+umount /mnt
+mount -o noatime,compress=zstd,subvol=@ /dev/<root分区> /mnt
+```
+
+</StepItem>
+<StepItem title="挂载 home、EFI 和 swap">
+
+```bash
+mkdir /mnt/home
+mount -o noatime,compress=zstd /dev/<home分区> /mnt/home
+```
+
+只有单独分了 `/home` 才需要上面两行。接着挂 EFI 和启用交换分区：
+
+```bash
+mount /dev/<EFI分区> /mnt/boot/efi --mkdir
+swapon /dev/<swap分区>
+```
+
+至此 `lsblk` 应该能看到 `/mnt`、`/mnt/home`、`/mnt/boot/efi` 都挂好了。
+
+</StepItem>
+</Steps>
+
+# 连接网络
+
+<Steps>
+<StepItem title="插网线或走虚拟机 NAT">
+
+一般插上就通了，先看看网卡状态：
+
+```bash
+ip link
+```
+
+</StepItem>
+<StepItem title="无线网卡用 iwctl">
+
+```bash
+iwctl                              // 进入网络管理
+station list                       // 列出网卡，一般 wlan0 是无线网卡
+station <网卡名> connect <wifi>     // 连接网络
+quit                               // 连接成功后退出
+```
+
+</StepItem>
+<StepItem title="测试连通性并设置时区">
+
+```bash
+ping bing.com
+timedatectl set-timezone Asia/Shanghai
+```
+
+`ping` 有回包就说明网络通了，时区这一步在装系统之前设，装完 `hwclock` 才准。
+
+</StepItem>
+</Steps>
+
+# 安装系统
+
+<Steps>
+<StepItem title="换成境内镜像源">
+
+<TabGroup labels={["手动编辑", "一行命令拉取"]} client:load>
+
+```bash
+vim /etc/pacman.d/mirrorlist
+# 在最上面加两行
+Server = https://mirrors.ustc.edu.cn/ArchLinux/$repo/os/$Arch
+Server = https://mirrors.tuna.tsinghua.edu.cn/ArchLinux/$repo/os/$Arch
+```
+
+```bash
+curl -L 'https://ArchLinux.org/mirrorlist/?country=CN&protocol=https' \
+  -o /etc/pacman.d/mirrorlist
+```
+
+第二条会把原来的镜像列表整个覆盖掉，注释（`#Server = ...`）需要自己在 `vim` 里取消。
+
+</TabGroup>
+
+</StepItem>
+<StepItem title="更新包管理器">
+
+```bash
+pacman -Syu
+```
+
+</StepItem>
+<StepItem title="安装基础系统">
+
+`linux-zen` 是内核，追求稳定可以换成 `linux`（对应的 headers 包也要一起换）。
+
+```bash
+pacstrap -K /mnt base base-devel linux-zen linux-zen-headers linux-firmware \
+  intel-ucode btrfs-progs efibootmgr grub
+```
+
+AMD 的 CPU 把 `intel-ucode` 换成 `amd-ucode`。
+
+</StepItem>
+<StepItem title="顺手装上常用软件">
+
+- 开发与编辑：`git`、`neovim`
+- 网络管理：`networkmanager`、`dhcpcd`
+- 系统工具：`openssl`、`os-prober`（让 GRUB 找得到 Windows）
+- 硬件与文件系统：`ntfs-3g`（读写 NTFS）、`bluez`、`bluez-utils`（蓝牙）
+- Shell：`fish`
+
+```bash
+pacstrap -K /mnt git neovim networkmanager dhcpcd openssl os-prober \
+  ntfs-3g bluez bluez-utils fish
+```
+
+原命令里的 `dhcpd` 是错的名字，包叫 `dhcpcd`。
+
+</StepItem>
+</Steps>
+
+# 基础配置
+
+先写 `fstab` 再 `chroot` 进去，后面所有操作都在新系统里做：
+
+```bash
+genfstab -U /mnt >> /mnt/etc/fstab
+arch-chroot /mnt
+```
+
+`nvim` 里用 `/` 搜索要改的键，`n` / `N` 在结果之间跳。
+
+<Steps>
+<StepItem title="时间">
+
+```bash
+ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
+hwclock --systohc
+```
+
+</StepItem>
+<StepItem title="语言环境">
+
+```bash
+nvim /etc/locale.gen
+```
+
+取消 `en_US.UTF-8` 和 `zh_CN.UTF-8` 前面的注释，然后生成：
+
+```bash
+locale-gen
+nvim /etc/locale.conf
+```
+
+第一行写 `LANG=en_US.UTF-8`。装好中文字体后可以改成 `zh_CN.UTF-8`。
+
+<Badge type="warning">注意</Badge> 非桌面环境下用 `zh_CN.UTF-8` 会乱码，纯 TTY 期间先别改。
+
+</StepItem>
+<StepItem title="主机名与网络服务">
+
+```bash
+nvim /etc/hostname      # 第一行写主机名
+systemctl enable dhcpcd
+systemctl enable NetworkManager
+```
+
+</StepItem>
+<StepItem title="Initramfs 加上 btrfs">
+
+用 btrfs 就必须加，不加会开机卡在 `mount: unknown filesystem type`。
+
+```bash
+nvim /etc/mkinitcpio.conf   # 在 HOOKS 的括号里加 btrfs
+mkinitcpio -P
+```
+
+</StepItem>
+<StepItem title="Pacman 配置">
+
+```bash
+nvim /etc/pacman.conf
+```
+
+取消 `Color` 和 `ParallelDownloads` 前的注释，再单独加一行 `ILoveCandy`（进度条变吃豆人），然后：
+
+```bash
+pacman -Syu
+```
+
+</StepItem>
+<StepItem title="设置 root 密码">
+
+```bash
+passwd
+```
+
+输入两遍密码，屏幕上不会有任何显示，这不是卡住了。
+
+</StepItem>
+<StepItem title="添加普通用户">
+
+```bash
+useradd -m -G wheel <用户名>
+passwd <用户名>
+```
+
+给 `wheel` 组开 sudo 权限，相当于 Windows 的管理员：
+
+```bash
+nvim /etc/sudoers
+```
+
+找到 `# %wheel ALL=(ALL:ALL) ALL` 这行，去掉注释，用 `:w!` 强制保存（这个文件是只读挂载的）。
+
+</StepItem>
+<StepItem title="换掉默认 shell">
+
+```bash
+su <用户名>
+whereis fish              # 找到 fish 的路径
+chsh -s /usr/bin/fish
+```
+
+</StepItem>
+</Steps>
+
+# 安装引导
+
+按机器的引导方式选一个，命令里 `--efi-directory` 是双横线加 directory，写错就装不上。
+
+<TabGroup labels={["UEFI", "BIOS"]} client:load>
+
+```bash
+grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=GRUB
+```
+
+```bash
+grub-install --recheck /dev/<装了 EFI 分区的那块盘>
+```
+
+</TabGroup>
+
+接着让 GRUB 认得 Windows：
+
+```bash
+nvim /etc/default/grub
+```
+
+把最后一行的 `#GRUB_DISABLE_OS_PROBER=false` 去掉注释，然后更新引导：
+
+```bash
+grub-mkconfig -o /boot/grub/grub.cfg
+```
+
+<Badge type="note">双系统</Badge> 如果 Arch 用了独立的 EFI 分区，先把 Windows 的 EFI 分区挂到任意目录（比如 `/mnt/win`），再跑 `os-prober` 看能不能认出 Windows。没认出来的话，重启进系统后再跑一遍通常就有了。
+
+# 收尾
+
+```bash
+exit                # Ctrl+D，退出 chroot
+umount -R /mnt
+reboot
+```
+
+拔掉 U 盘，GRUB 菜单里选 Arch 进去。第一次进去还是纯命令行，装桌面看下一篇：[[config|ArchLinux 的基本配置]]。
