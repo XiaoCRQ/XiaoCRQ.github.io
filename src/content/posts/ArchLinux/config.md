@@ -3,7 +3,7 @@ title: ArchLinux 的基本配置
 published: 2026-12-04
 description: 怎么配置 ArchLinux 系统
 image: ''
-tags: ["Linux", "ArchLinux", "系统配置"]
+tags: ["linux"]
 category: 指南
 draft: false
 lang: ''
