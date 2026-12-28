@@ -254,17 +254,26 @@ codex --profile ricetoken -m gpt-5.6-luna
 | `hy4-flash` | 1,048,576 | 65,536 | Text、Image |
 | `kimi-k3.1-pro` | 1,048,576 | 1,048,576 | Text、Image |
 
-GPT 可在 **Reasoning levels** 中声明 `low`、`medium`、`high`、`xhigh`、`max`，API 值同名；其余模型保持接口默认，避免与下面的兼容设置冲突。
+GPT 可在 **Reasoning levels** 中声明 `low`、`medium`、`high`、`xhigh`、`max`，API 值同名；其余模型保持接口默认。
 
-在 Settings 中打开 **Open configuration file**。默认 Web 配置位于 `~/.dsh/profiles/web/cordis.patch.yml`，Windows 为 `C:\Users\你的用户名\.dsh\profiles\web\cordis.patch.yml`。找到 `llm-pi-ai` 的 `config.providers.ricetoken-chat`，将下列 `compat` 合并到该提供商下，保留已有模型和凭据引用。
+## 安装会话插件
+
+RiceToken 部分模型的上游是 OpenCode Go，要求请求携带 `x-opencode-session` 会话头；DSH 自定义 Provider 默认不发这个头，会报 400。安装 `dsh-opencode-go-session` 插件即可，不需要改 RiceToken 或 DSH 源码：
+
+```sh
+dsh plugin --profile web add dsh-opencode-go-session
+```
+
+在 `~/.dsh/profiles/web/cordis.patch.yml` 末尾追加下面的配置，重启 DSH：
 
 ```yaml
-compat:
-  supportsDeveloperRole: false
-  supportsReasoningEffort: false
-  sendSessionAffinityHeaders: true
-  sessionAffinityFormat: openai
+- id: opencode-go-session
+  name: dsh-opencode-go-session
+  config:
+    endpoints: all
 ```
+
+`endpoints` 默认是 `opencode`，只对 OpenCode 官方域名生效；接入 RiceToken 需要改成 `all`。插件会自动使用当前会话 ID，无需手动填写。
 
 保存后新建对话，在模型选择器中选取对应提供商和模型。Web 配置只针对当前配置档，其他配置档需要分别设置。
 
@@ -277,7 +286,8 @@ compat:
 | 401 或无效令牌 | 确认配置文件里所有 `sk-你的RiceToken密钥` 都已替换成真实密钥，且没有残留占位符。 |
 | 404 或路径包含 /v1/v1 | Pi、Codex、DSH 的 Base URL 只保留一个 /v1；Claude Code 使用本机地址 `http://127.0.0.1:4000`，末尾不加 /v1。 |
 | 模型不存在或无权访问 | 对照 `/v1/models` 的结果检查模型 ID 和令牌授权。 |
-| 400，提示 developer 或 reasoning_effort | 检查非 GPT 模型是否走 Chat Completions，确认 Pi/DSH 的兼容字段位于 `ricetoken-chat` 提供商下，且没有删除。 |
+| 400，提示 developer 或 reasoning_effort | 检查非 GPT 模型是否走 Chat Completions，确认 Pi 的兼容字段位于 `ricetoken-chat` 提供商下，且没有删除。 |
+| 400，提示 missing x-opencode-session | 安装 `dsh-opencode-go-session` 插件，并在 `cordis.patch.yml` 中配置 `endpoints: all`，重启 DSH。 |
 | Pi 里 DeepSeek 只有小上下文或不能识图 | 确认 `ricetoken-chat` 保留了 `compat`，`deepseek-v4.1-flash` 的 `input` 是 `["text","image"]`，`contextWindow` 为 `1000000`，`maxTokens` 为 `384000`。 |
 | 400，提示 System messages are not allowed | 核对模型和协议。禁用 developer 角色仍可能发送 system 消息。若持续报错，请向站点管理员提供模型 ID、时间和脱敏错误信息。 |
 | Claude Code 连接 127.0.0.1:4000 失败 | 检查终端 A 是否仍在运行、代理是否成功启动，以及两个终端是否在同一台机器上。 |
@@ -285,4 +295,4 @@ compat:
 
 # 配置参考
 
-[Pi 自定义模型](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/models.md) · [Claude Code 网关](https://code.claude.com/docs/en/llm-gateway-connect) · [LiteLLM 转换](https://docs.litellm.ai/docs/tutorials/claude_responses_api) · [Codex 高级配置](https://developers.openai.com/codex/config-advanced/) · [DSH 提供商设置](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md)
+[Pi 自定义模型](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/models.md) · [Claude Code 网关](https://code.claude.com/docs/en/llm-gateway-connect) · [LiteLLM 转换](https://docs.litellm.ai/docs/tutorials/claude_responses_api) · [Codex 高级配置](https://developers.openai.com/codex/config-advanced/) · [DSH 提供商设置](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md) · [DSH OpenCode Go 会话插件](https://dsh-plugins-mp.com/plugins/sw503544488--dsh-opencode-go-session) · [OpenCode Go 文档](https://opencode.ai/docs/console/go/) · [DSH 相关问题讨论](https://github.com/deepseek-ai/deepseek-harness/discussions/5495)
