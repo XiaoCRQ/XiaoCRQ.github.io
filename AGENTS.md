@@ -74,7 +74,7 @@ cd /home/XiaoCRQ/Work/Blog
 
 - 标题 `XiaoCRQ`，副标题 `Code · Game · Linux`，`SITE_LANG = "zh_CN"`（界面中文）。
 - 主题色 hue `250`（蓝），`defaultMode: "system"`。
-- 壁纸 `mode: "fullscreen"`、`fullscreen.layout: "hero"`，背景视频 `public/assets/videos/wallpaper.mp4`（由 4K 原片压到 1080p，约 5.6 MB），静态壁纸是同目录第一帧 `src/assets/images/Wallpaper/wallpaper-first-frame.webp`；视频默认不自动播放，点导航栏播放按钮启动，循环播放。
+- 壁纸 `mode: "banner"`，背景视频 `public/assets/videos/wallpaper.mp4`（由 4K 原片压到 1080p，约 5.6 MB），静态壁纸是同目录第一帧 `src/assets/images/Wallpaper/wallpaper-first-frame.webp`；视频默认不自动播放，点导航栏播放按钮启动，循环播放。
 - 首页横幅文字开启：标题 `Lovely XiaoCRQ`，副标题为 6 句英文开源名句，打字机循环；标题下方有 GitHub / Bilibili / RSS 链接。
 - Bilibili 个人空间 `https://space.bilibili.com/449655435` 已加到侧边栏资料、首页横幅链接、About 页；导航栏「我的」也有追番页入口。
 - 显示设置面板开启（导航栏调色板图标），只保留「外观」「壁纸」两个 tab，樱花特效关闭所以不显示「特效」tab。
